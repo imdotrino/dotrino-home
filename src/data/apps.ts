@@ -48,6 +48,7 @@ import passmanagerLogo from '../assets/apps/passmanager.svg'
 import arLogo from '../assets/apps/ar.svg'
 import recorderLogo from '../assets/apps/recorder.svg'
 import notesLogo from '../assets/apps/notes.svg'
+import songbookLogo from '../assets/apps/songbook.svg'
 import cardsLogo from '../assets/apps/cards.svg'
 
 // Subcategorías del tab "Juegos": solo / multijugador / configurables.
@@ -223,6 +224,17 @@ export const apps: AppEntry[] = [
     desc: {
       es: 'Un bloc de notas que te sigue: escribe en el teléfono y sigue en la computadora. Fija las importantes arriba y busca en todas. Tus notas se guardan en tu almacén y viajan cifradas por tu bóveda a tus otros aparatos; un punto verde te dice cuándo están en todos.',
       en: 'A notepad that follows you: write on your phone and continue on your computer. Pin the important ones to the top and search them all. Your notes are kept in your storage and travel encrypted through your vault to your other devices; a green dot tells you when they are on all of them.',
+    },
+  },
+  {
+    name: 'Cancionero',
+    url: 'https://songbook.dotrino.com/',
+    logo: songbookLogo,
+    repo: 'imdotrino/dotrino-songbook',
+    cat: 'apps',
+    desc: {
+      es: 'Tu cancionero: los acordes sobre la letra, cambia el tono con un toque y mira cómo se tocan en guitarra, ukelele o cuatro venezolano. La canción avanza sola mientras tocas. Trae tus canciones de smartChord o búscalas en Cifra Club, Ultimate Guitar y LaCuerda. Todo queda en tu almacén.',
+      en: 'Your songbook: chords above the lyrics, change the key with one tap and see how to play them on guitar, ukulele or Venezuelan cuatro. The song scrolls by itself while you play. Bring your songs from smartChord or find them on Cifra Club, Ultimate Guitar and LaCuerda. Everything stays in your storage.',
     },
   },
   {
