@@ -48,6 +48,7 @@ import passmanagerLogo from '../assets/apps/passmanager.svg'
 import arLogo from '../assets/apps/ar.svg'
 import recorderLogo from '../assets/apps/recorder.svg'
 import notesLogo from '../assets/apps/notes.svg'
+import cardsLogo from '../assets/apps/cards.svg'
 
 // Subcategorías del tab "Juegos": solo / multijugador / configurables.
 export type SubKey = 'solo' | 'multi' | 'config'
@@ -413,6 +414,18 @@ export const apps: AppEntry[] = [
     desc: {
       es: 'El <strong>Cuarenta</strong>, el juego de naipes tradicional del Ecuador, en línea para <strong>2 ó 4 jugadores</strong>.',
       en: 'The <strong>Cuarenta</strong> (40), Ecuador\'s traditional card game, online for <strong>2 or 4 players</strong>.',
+    },
+  },
+  {
+    name: 'Cards',
+    url: 'https://cards.dotrino.com/',
+    logo: cardsLogo,
+    repo: 'imdotrino/dotrino-cards',
+    cat: 'juegos',
+    sub: 'config',
+    desc: {
+      es: 'Juegos de cartas cuyas <strong>reglas escribes tú</strong>: las cartas, los turnos y lo que hace cada carta. Trae <strong>Monstruos</strong>, <strong>Ocho locos</strong> y <strong>Cuarenta</strong> para jugar en un aparato o copiar y cambiar. Tus juegos se guardan en tu almacén.',
+      en: 'Card games whose <strong>rules you write</strong>: the cards, the turns and what each card does. Comes with <strong>Monsters</strong>, <strong>Crazy Eights</strong> and <strong>Cuarenta</strong> to play on one device or to copy and change. Your games are kept in your storage.',
     },
   },
   /* "Pronóstico Mundialista" (pronostico.dotrino.com) y "Mundial 2026"
