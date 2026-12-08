@@ -39,7 +39,7 @@ export async function enableReplyNotice (getMyIdentity: () => Promise<MyId>): Pr
     import('@dotrino/proxy-client'),
     import('@dotrino/notifications'),
   ])
-  const client = new WebSocketProxyClient({ app: 'messenger', autoReconnect: false, enableWebRTC: false })
+  const client = new WebSocketProxyClient({ app: 'messenger', autoReconnect: false, acceptDirectFrom: () => false })
   try {
     await client.connect()
     const push = createVaultPushProvider({
