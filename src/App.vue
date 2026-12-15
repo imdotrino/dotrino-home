@@ -8,6 +8,7 @@ import IntroVideo from './components/IntroVideo.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import InfoModal from './components/InfoModal.vue'
 import ContactModal from './components/ContactModal.vue'
+import WhatsappFab from './components/WhatsappFab.vue'
 import { useBackLayer } from '@dotrino/nav/vue'
 import { Identity } from '@dotrino/identity'
 import { createVaultReputation } from '@dotrino/reputation'
@@ -121,6 +122,8 @@ const scrollToSection = (sectionId: string) => {
     <AppsCatalog :locale="locale" @info="openInfo" />
 
     <SiteFooter :locale="locale" />
+
+    <WhatsappFab :locale="locale" />
 
     <InfoModal v-if="infoApp" :app="infoApp" :locale="locale" @close="infoApp = null" />
 
