@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { messages, type Locale } from '../i18n'
 import { wikiUrl, wikiTitles } from '../wiki'
+import { whatsappUrl } from '../lib/whatsapp'
+import WhatsappIcon from './WhatsappIcon.vue'
 
 const props = defineProps<{ locale: Locale }>()
 const t = computed(() => messages[props.locale])
@@ -31,6 +33,9 @@ const wiki = (slug: string) => wikiUrl(slug, props.locale)
         </div>
       </div>
       <p class="footer-tagline">{{ t.footer.tagline }}</p>
+      <a :href="whatsappUrl(locale)" target="_blank" rel="noopener" class="footer-wa" data-testid="footer-whatsapp">
+        <WhatsappIcon class="footer-wa-icon" />{{ t.contact.whatsapp }}
+      </a>
       <!-- El home no documenta: enlaza a las páginas del wiki, con su título real (§9.2). -->
       <p class="footer-wiki">
         <a :href="wiki('empezar/apoyar')" rel="noopener">{{ titles['empezar/apoyar'] }} →</a>
@@ -55,6 +60,13 @@ const wiki = (slug: string) => wikiUrl(slug, props.locale)
 .pillar-wiki { display: inline-block; margin-top: 0.8rem; font-size: 0.86rem; font-weight: 600; color: var(--accent); text-decoration: none; }
 .pillar-wiki:hover { text-decoration: underline; }
 .footer-tagline { font-size: 1.02rem; line-height: 1.7; max-width: 640px; margin: 0 auto 2rem; color: var(--text-dim); }
+.footer-wa {
+  display: inline-flex; align-items: center; gap: 0.55rem; margin: 0 auto 2rem; padding: 0.7rem 1.5rem;
+  border-radius: var(--radius-pill); background: #25d366; color: #0b3d1f; font-weight: 700; font-size: 0.95rem;
+  text-decoration: none; transition: transform 0.15s ease, filter 0.2s ease;
+}
+.footer-wa:hover { transform: translateY(-2px); filter: brightness(0.95); }
+.footer-wa-icon { width: 1.2rem; height: 1.2rem; }
 .footer-wiki { display: flex; gap: 1.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.6rem; font-size: 0.88rem; }
 .footer-wiki a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .footer-wiki a:hover { text-decoration: underline; }

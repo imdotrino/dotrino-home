@@ -3,6 +3,8 @@ import { sendSignedRequest, type MyId } from '../lib/signedRequest'
 import ReplyNotice from './ReplyNotice.vue'
 import { ref, computed, inject } from 'vue'
 import { messages, type Locale } from '../i18n'
+import { whatsappUrl } from '../lib/whatsapp'
+import WhatsappIcon from './WhatsappIcon.vue'
 
 /* Formulario de CONTACTO. El envío funciona EXACTAMENTE igual que el input
    "Solicita/Recomienda una app" de AppsCatalog: mismo relay @dotrino/feedback
@@ -73,6 +75,11 @@ function submit() {
       <h3 class="contact-title">{{ t.contact.title }}</h3>
       <p class="contact-intro">{{ t.contact.intro }}</p>
 
+      <a :href="whatsappUrl(locale)" target="_blank" rel="noopener" class="contact-wa" data-testid="contact-whatsapp">
+        <WhatsappIcon class="contact-wa-icon" />{{ t.contact.whatsapp }}
+      </a>
+      <p class="contact-or">{{ t.contact.or }}</p>
+
       <form class="contact-form" @submit.prevent="submit">
         <label class="contact-label" for="contact-email">{{ t.contact.email }}</label>
         <input
@@ -112,6 +119,16 @@ function submit() {
 .contact-x:hover { background: var(--surface-2); color: var(--text); }
 .contact-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; font-size: 1.5rem; color: var(--text); margin-bottom: 0.5rem; }
 .contact-intro { line-height: 1.6; color: var(--text-dim); font-size: 0.96rem; margin-bottom: 1.5rem; }
+
+.contact-wa {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%;
+  padding: 0.8rem 1.2rem; border-radius: var(--radius-pill); background: #25d366; color: #0b3d1f;
+  font-family: var(--font-body); font-size: 0.98rem; font-weight: 700; text-decoration: none;
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+.contact-wa:hover { transform: translateY(-2px); filter: brightness(0.95); }
+.contact-wa-icon { width: 1.3rem; height: 1.3rem; }
+.contact-or { text-align: center; color: var(--text-faint); font-size: 0.86rem; margin: 0.9rem 0 1.1rem; }
 
 .contact-form { display: flex; flex-direction: column; text-align: left; }
 .contact-label { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; color: var(--text); margin-bottom: 0.4rem; }

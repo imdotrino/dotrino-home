@@ -74,6 +74,8 @@ export const messages = {
       send: 'Enviar',
       thanks: '¡Gracias! Recibimos tu mensaje.',
       error: 'No se pudo enviar. Inténtalo de nuevo.',
+      whatsapp: 'Escríbenos por WhatsApp',
+      or: 'o déjanos tu mensaje aquí',
     },
     reply: {
       sentTitle: 'Solicitud enviada',
@@ -146,6 +148,8 @@ export const messages = {
       send: 'Send',
       thanks: 'Thanks! We got your message.',
       error: "Couldn't send. Please try again.",
+      whatsapp: 'Message us on WhatsApp',
+      or: 'or leave us a message here',
     },
     reply: {
       sentTitle: 'Request sent',
