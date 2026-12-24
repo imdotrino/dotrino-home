@@ -49,7 +49,6 @@ const poster = computed(() => `/video/poster-${props.locale}.jpg`)
   display: block;
 }
 @media (max-width: 640px) {
-  /* en móvil el topbar va en dos filas (~113 px) y el espaciador solo cubre 64 */
-  .intro-video { max-width: none; margin-top: 76px; }
+  .intro-video { max-width: none; margin-top: 28px; }
 }
 </style>

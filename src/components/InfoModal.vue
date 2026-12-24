@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { messages, type Locale } from '../i18n'
-import { IDENTITY_ANDROID_BETA, IDENTITY_PLAY, type AppEntry } from '../data/apps'
+import { IDENTITY_ANDROID_BETA, IDENTITY_PLAY, canUse, type AppEntry } from '../data/apps'
+import { stateText } from '../data/state'
 
 const props = defineProps<{ app: AppEntry; locale: Locale }>()
 defineEmits<{ close: [] }>()
 const t = computed(() => messages[props.locale])
+const state = computed(() => stateText(props.app, props.locale))
 </script>
 
 <template>
   <div class="info-modal-overlay" @click.self="$emit('close')">
-    <div class="info-modal" role="dialog" aria-modal="true">
+    <div class="info-modal" role="dialog" aria-modal="true" :aria-label="app.name">
       <button
         type="button"
         class="info-modal-x"
@@ -19,6 +21,8 @@ const t = computed(() => messages[props.locale])
       >×</button>
       <img class="info-modal-logo" :src="app.logo" :alt="app.name" width="72" height="72" />
       <h3 class="info-modal-title">{{ app.name }}</h3>
+      <p v-if="app.deprecated" class="info-modal-state" data-testid="info-state"><b>{{ t.apps.retiredTag }}.</b> <span v-html="app.deprecated[locale]"></span></p>
+      <p v-else-if="state" class="info-modal-state" data-testid="info-state">{{ state.note }}. <span v-if="app.outdated" v-html="app.outdated[locale]"></span></p>
       <p class="info-modal-desc" v-html="app.desc[locale]"></p>
       <div class="info-modal-actions">
         <a
@@ -26,7 +30,7 @@ const t = computed(() => messages[props.locale])
           :target="app.apk ? '_blank' : '_self'"
           rel="noopener"
           class="app-button"
-        >{{ app.apk ? t.apps.download : t.apps.open }}</a>
+        >{{ !canUse(app) ? t.apps.designPage : app.apk ? t.apps.download : t.apps.open }}</a>
         <template v-if="app.androidBeta">
           <a :href="app.androidBeta.url" target="_blank" rel="noopener" class="app-beta">{{ t.apps.androidBeta }}</a>
           <a v-if="app.androidBeta.identity" :href="IDENTITY_ANDROID_BETA" target="_blank" rel="noopener" class="app-beta">{{ t.apps.identityBeta }}</a>
@@ -36,6 +40,7 @@ const t = computed(() => messages[props.locale])
           <a v-if="app.stores.play" :href="app.stores.play" target="_blank" rel="noopener" class="app-beta">Google Play</a>
           <a v-if="app.stores.play && app.stores.identity" :href="IDENTITY_PLAY" target="_blank" rel="noopener" class="app-beta">{{ t.apps.identityAndroid }}</a>
         </template>
+        <a :href="'https://github.com/' + app.repo" target="_blank" rel="noopener" class="app-beta">GitHub</a>
         <button type="button" class="info-modal-close" @click="$emit('close')">{{ t.apps.close }}</button>
       </div>
     </div>
@@ -50,6 +55,7 @@ const t = computed(() => messages[props.locale])
 .info-modal-logo { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 10px 26px rgba(74, 85, 96, 0.16); margin-bottom: 1rem; }
 .info-modal-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; font-size: 1.5rem; color: var(--text); margin-bottom: 1rem; }
 .info-modal-desc { line-height: 1.65; margin-bottom: 1.75rem; color: var(--text-dim); text-align: left; }
+.info-modal-state { margin-bottom: 1rem; padding: 0.7rem 1rem; border-radius: 12px; background: #ffe9b8; color: #4a3200; font-size: 0.93rem; font-weight: 600; line-height: 1.5; text-align: left; }
 .info-modal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 .info-modal-close { background: transparent; color: var(--text); border: 1px solid var(--line-2); padding: 0.65rem 1.6rem; font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; border-radius: 9px; cursor: pointer; transition: all 0.2s ease; }
 .info-modal-close:hover { background: var(--surface-2); border-color: var(--line-2); }

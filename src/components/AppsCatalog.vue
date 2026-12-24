@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import { sendSignedRequest, type MyId } from '../lib/signedRequest'
-import { ref, computed, onMounted, inject } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { messages, type Locale } from '../i18n'
-import { apps, defaultRecentApps, inLine, type AppEntry, type Line, type SubKey } from '../data/apps'
+import { apps, canUse, defaultRecentApps, inLine, type AppEntry, type Line, type SubKey } from '../data/apps'
+import { stateText } from '../data/state'
 import { recents, loadRecents } from '../recents'
-import { wikiUrl, wikiTitles } from '../wiki'
-import ReplyNotice from './ReplyNotice.vue'
-import { useBackLayer } from '@dotrino/nav/vue'
+import WikiDoors from './WikiDoors.vue'
+import AppRequest from './AppRequest.vue'
 
 const props = defineProps<{ locale: Locale }>()
 defineEmits<{ info: [app: AppEntry] }>()
 const t = computed(() => messages[props.locale])
-// El home no documenta: enlaza a las páginas del wiki (§9.2).
-const titles = computed(() => wikiTitles[props.locale])
-const wiki = (slug: string) => wikiUrl(slug, props.locale)
 
 /* "Recientes" reemplaza a "Todas": lista las apps abiertas, más recientes
    primero. El conteo es CROSS-APP y vive en el store compartido (lo escribe
@@ -168,42 +164,6 @@ const displayItems = computed<DisplayItem[]>(() => {
   return tabApps(activeTab.value).map((a) => ({ app: a }))
 })
 
-/* "Solicita/Recomienda una app" → relay compartido @dotrino/feedback (Cloudflare
-   Worker) que reenvía a GitHub issue + Discord + email. URL configurable por env
-   (VITE_FEEDBACK_URL); default al subdominio del worker. */
-const reqText = ref('')
-const reqState = ref<'idle' | 'sending' | 'sent' | 'error'>('idle')
-
-/* Identidad OBLIGATORIA: la solicitud viaja firmada con tu identidad de Dotrino
-   (`sendSignedRequest`). Sin firma no se envía, y se dice. No hace falta apodo. */
-const getMyIdentity = inject<(() => Promise<MyId>) | null>('getMyIdentity', null)
-const reqUnsigned = ref(false)
-// Al enviar se confirma en un modal, y ahí mismo se ofrece el aviso de respuesta.
-const sentOpen = ref(false)
-useBackLayer(sentOpen, { onClose: () => { sentOpen.value = false } })
-
-async function doSendRequest() {
-  const text = reqText.value.trim()
-  if (!text) return
-  reqState.value = 'sending'
-  reqUnsigned.value = false
-  try {
-    await sendSignedRequest(getMyIdentity, { text, app: 'home', locale: props.locale })
-    reqState.value = 'sent'
-    reqText.value = ''
-    sentOpen.value = true
-  } catch (e: any) {
-    console.error('[app-request]', e?.code || '', e?.message || e)
-    reqUnsigned.value = e?.code === 'unsigned' || e?.code === 'unsigned_request' || e?.code === 'bad_signature'
-    reqState.value = 'error'
-  }
-}
-
-function submitRequest() {
-  const text = reqText.value.trim()
-  if (!text || reqState.value === 'sending' || reqState.value === 'sent') return
-  doSendRequest()
-}
 </script>
 
 <template>
@@ -211,51 +171,9 @@ function submitRequest() {
     <div class="section-content">
       <h2 class="section-title">{{ t.apps.title }}</h2>
       <p class="section-text">{{ t.apps.text }}</p>
-      <!-- El home no documenta (§9.2): las cuatro puertas de entrada llevan a su
-           página del wiki, con el título real como etiqueta. Instalar la app NO
-           va aquí: ya está en el topbar (<dotrino-install>). -->
-      <div class="home-buttons">
-        <a :href="wiki('empezar/que-es')" rel="noopener" class="full-home-button">{{ titles['empezar/que-es'] }} →</a>
-        <a :href="wiki('empresa/que-es')" rel="noopener" class="full-home-button enterprise">{{ titles['empresa/que-es'] }} →</a>
-        <a :href="wiki('empezar/crear-cuenta')" rel="noopener" class="full-home-button">{{ titles['empezar/crear-cuenta'] }} →</a>
-        <a :href="wiki('empezar/otros-dispositivos')" rel="noopener" class="full-home-button">{{ titles['empezar/otros-dispositivos'] }} →</a>
-      </div>
+      <WikiDoors :locale="locale" />
 
-      <form class="app-request" @submit.prevent="submitRequest">
-        <label class="app-request-label" for="app-request-input">{{ t.apps.requestTitle }}</label>
-        <div class="app-request-row">
-          <input
-            id="app-request-input"
-            v-model="reqText"
-            type="text"
-            class="app-request-input"
-            :placeholder="t.apps.requestPlaceholder"
-            maxlength="2000"
-            :disabled="reqState === 'sending' || reqState === 'sent'"
-          />
-          <button
-            type="submit"
-            class="app-request-send"
-            :disabled="!reqText.trim() || reqState === 'sending' || reqState === 'sent'"
-            :aria-label="t.apps.requestSend"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7z" />
-            </svg>
-          </button>
-        </div>
-        <p v-if="reqState === 'sent'" class="app-request-msg ok">{{ t.apps.requestThanks }}</p>
-        <p v-else-if="reqState === 'error'" class="app-request-msg err">{{ reqUnsigned ? t.apps.requestUnsigned : t.apps.requestError }}</p>
-      </form>
-
-      <div v-if="sentOpen" class="sent-overlay" @click.self="sentOpen = false">
-        <div class="sent-modal" role="dialog" aria-modal="true" data-testid="request-sent">
-          <button type="button" class="sent-x" :aria-label="t.reply.close" @click="sentOpen = false">×</button>
-          <h3 class="sent-title">{{ t.reply.sentTitle }}</h3>
-          <p class="sent-text">{{ t.apps.requestThanks }}</p>
-          <ReplyNotice :locale="locale" />
-        </div>
-      </div>
+      <AppRequest :locale="locale" />
 
       <div class="apps-search" role="search">
         <svg class="apps-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -327,7 +245,18 @@ function submitRequest() {
               :aria-label="t.apps.info + ': ' + item.app.name"
               @click="$emit('info', item.app)"
             >i</button>
+            <!-- Una app en diseño no tiene nada que abrir: su logo enseña la ficha. -->
+            <button
+              v-if="!canUse(item.app)"
+              type="button"
+              class="app-logo-link"
+              :aria-label="t.apps.info + ': ' + item.app.name"
+              @click="$emit('info', item.app)"
+            >
+              <img class="app-logo" :src="item.app.logo" :alt="item.app.name" width="120" height="120" />
+            </button>
             <a
+              v-else
               :href="item.app.url"
               :target="item.app.apk ? '_blank' : '_self'"
               rel="noopener"
@@ -337,6 +266,8 @@ function submitRequest() {
               <img class="app-logo" :src="item.app.logo" :alt="item.app.name" width="120" height="120" />
             </a>
             <h3>{{ item.app.name }}</h3>
+            <!-- En el modo compacto el motivo no cabe: aquí va el estado, y la ficha lo cuenta entero. -->
+            <span v-if="item.app.deprecated || item.app.outdated || item.app.wip" class="app-state" data-testid="app-state">{{ item.app.deprecated ? t.apps.retiredTag : stateText(item.app, locale)?.tag }}</span>
             <p v-html="item.app.desc[locale]"></p>
             <p v-if="item.app.deprecated" class="app-deprecated" v-html="item.app.deprecated[locale]"></p>
             <p v-else-if="item.app.outdated" class="app-outdated" v-html="item.app.outdated[locale]"></p>
@@ -365,12 +296,6 @@ function submitRequest() {
 </template>
 
 <style scoped>
-.sent-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(24, 28, 30, 0.42); }
-.sent-modal { position: relative; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 18px; padding: 2rem 1.6rem 1.6rem; box-shadow: 0 30px 80px rgba(0, 101, 140, 0.18); text-align: left; }
-.sent-x { position: absolute; top: 0.7rem; right: 0.7rem; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: transparent; color: var(--text-dim); border: none; border-radius: 50%; font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.sent-x:hover { background: var(--surface-2); color: var(--text); }
-.sent-title { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; color: var(--text); margin: 0 0 0.4rem; }
-.sent-text { color: var(--text-dim); margin: 0; }
 /* Enlace al wiki (§9.2): el catálogo presenta; el cómo se instala se cuenta allá. */
 .wiki-link { margin-top: 0.6rem; font-size: 0.88rem; text-align: center; }
 .wiki-link a { color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -385,25 +310,6 @@ function submitRequest() {
 .aplicaciones-section.apps-only .app-repo { display: none; }
 .aplicaciones-section.apps-only .app-card { padding: 1.6rem 1rem; gap: 0.85rem; }
 .aplicaciones-section.apps-only .apps-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.1rem; }
-
-/* Las cuatro puertas al wiki: DOS por fila (una sola columna en móvil). */
-.home-buttons {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem;
-  justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto 1.6rem;
-}
-.full-home-button {
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  text-decoration: none; background: var(--accent-soft); color: var(--accent);
-  border: 1px solid transparent; padding: 0.7rem 1.8rem; font-family: var(--font-body);
-  font-size: 0.95rem; font-weight: 700; border-radius: var(--radius-pill); cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-}
-.full-home-button:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(var(--accent-rgb), 0.22); }
-/* Variante Enterprise: misma pastilla, hue menta, para que se lea como la otra
-   línea del ecosistema (empresa) y no como el mismo destino. */
-.full-home-button.enterprise { background: rgba(0, 137, 123, 0.10); color: var(--mint); }
-.full-home-button.enterprise:hover { background: var(--mint); border-color: var(--mint); color: #ffffff; box-shadow: 0 12px 28px rgba(0, 137, 123, 0.22); }
-@media (max-width: 640px) { .home-buttons { grid-template-columns: 1fr; } }
 
 /* ───────────────────────── Buscador ───────────────────────── */
 .apps-search { position: relative; display: flex; align-items: center; max-width: 560px; margin: 0 auto; }
@@ -510,12 +416,14 @@ function submitRequest() {
 .app-deprecated { margin: -0.6rem 0 1.2rem; padding: 0.6rem 0.9rem; border-radius: 12px; font-size: 0.88rem; line-height: 1.5;
   color: var(--text); background: var(--surface-2); border: 1px solid var(--line); }
 .app-deprecated a { color: var(--accent); }
-.app-logo-link { display: inline-block; line-height: 0; cursor: pointer; border-radius: 18px; outline: none; -webkit-tap-highlight-color: transparent; }
+.app-logo-link { display: inline-block; padding: 0; border: 0; background: none; line-height: 0; cursor: pointer; border-radius: 18px; outline: none; -webkit-tap-highlight-color: transparent; }
 .app-logo-link:focus, .app-logo-link:active, .app-logo-link:focus-visible { outline: none; }
 .app-logo { width: 80px; height: 80px; margin-bottom: 1.2rem; border-radius: 18px; box-shadow: 0 10px 26px rgba(74, 85, 96, 0.16); transition: transform 0.3s ease, box-shadow 0.3s ease; }
 .app-card:hover .app-logo { transform: scale(1.05) rotate(-2deg); }
 .app-logo-link:hover .app-logo { box-shadow: 0 14px 32px rgba(var(--accent-rgb), 0.28); }
 .app-card h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; font-size: 1.32rem; color: var(--text); margin-bottom: 0.75rem; }
+.app-state { margin-top: -0.35rem; padding: 0.16rem 0.7rem; border-radius: var(--radius-pill); background: #ffe3a3; color: #5a3b00; font-size: 0.78rem; font-weight: 700; }
+.app-card.deprecated .app-state { background: var(--surface-2); color: var(--text-dim); }
 .app-card p { line-height: 1.62; color: var(--text-dim); font-size: 0.96rem; margin-bottom: 1.4rem; }
 .app-repo { display: block; margin-top: 0.85rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.76rem; text-decoration: none; word-break: break-all; transition: color 0.2s ease; }
 .app-repo:hover { color: var(--accent); }
@@ -528,34 +436,6 @@ function submitRequest() {
   font-size: 0.92rem; line-height: 1; cursor: pointer; z-index: 3; transition: all 0.2s ease;
 }
 .app-info-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-
-/* ───────────────────────── Solicitar / recomendar app ───────────────────────── */
-.app-request {
-  max-width: 560px; margin: 0 auto 2.4rem; padding: 1.6rem 1.6rem 1.4rem;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
-  box-shadow: 0 10px 30px rgba(74, 85, 96, 0.05); text-align: left;
-}
-.app-request-label { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--text); margin-bottom: 0.9rem; }
-.app-request-row { position: relative; display: flex; align-items: center; }
-.app-request-input {
-  flex: 1; width: 100%; padding: 0.85rem 3.4rem 0.85rem 1.3rem;
-  font-family: var(--font-body); font-size: 0.95rem; color: var(--text);
-  background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius-pill);
-  outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.app-request-input::placeholder { color: var(--text-faint); }
-.app-request-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-.app-request-send {
-  position: absolute; right: 5px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
-  padding: 0; background: var(--accent); color: var(--accent-ink); border: none; border-radius: 50%; cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
-}
-.app-request-send svg { width: 18px; height: 18px; }
-.app-request-send:hover:not(:disabled) { background: var(--accent-press); transform: scale(0.94); }
-.app-request-send:disabled { opacity: 0.5; cursor: default; }
-.app-request-msg { margin: 0.8rem 0 0; font-size: 0.9rem; font-weight: 600; }
-.app-request-msg.ok { color: var(--mint); }
-.app-request-msg.err { color: #c0392b; }
 
 /* ───────────────────────── Responsive ───────────────────────── */
 @media (max-width: 768px) {

@@ -1,3 +1,5 @@
+import { asError } from './errors'
+
 /**
  * Enviar una solicitud a `feedback.dotrino.com` FIRMADA con tu identidad de Dotrino.
  *
@@ -33,7 +35,7 @@ export async function sendSignedRequest (
   // Sin tarjeta la solicitud llega igual: lo único que se pierde es poder contestarte por el
   // messenger (no hay con qué sellarte el mensaje). Se dice en la consola.
   let card: unknown = null
-  try { card = (await me.profileCard?.()) || null } catch (e: any) { console.warn('[app-request] no profile card:', e?.message || e) }
+  try { card = (await me.profileCard?.()) || null } catch (e) { console.warn('[app-request] no profile card:', asError(e).message) }
   const res = await fetch(FEEDBACK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

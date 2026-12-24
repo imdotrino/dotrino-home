@@ -6,6 +6,7 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { messages, type Locale } from '../i18n'
 import type { MyId } from '../lib/signedRequest'
+import { asError } from '../lib/errors'
 import { enableReplyNotice, replyNoticeState } from '../lib/replyNotice'
 
 const props = defineProps<{ locale: Locale }>()
@@ -21,9 +22,10 @@ const enable = async () => {
   try {
     await enableReplyNotice(getMyIdentity)
     state.value = 'on'
-  } catch (e: any) {
-    console.error('[reply-notice]', e?.code || '', e?.message || e)
-    state.value = e?.code === 'denied' ? 'denied' : 'failed'
+  } catch (e) {
+    const { code, message } = asError(e)
+    console.error('[reply-notice]', code, message)
+    state.value = code === 'denied' ? 'denied' : 'failed'
   }
 }
 

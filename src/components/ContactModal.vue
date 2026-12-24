@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { sendSignedRequest, type MyId } from '../lib/signedRequest'
+import { asError } from '../lib/errors'
 import ReplyNotice from './ReplyNotice.vue'
 import { ref, computed, inject } from 'vue'
 import { messages, type Locale } from '../i18n'
@@ -54,9 +55,10 @@ async function doSend() {
   try {
     await sendSignedRequest(getMyIdentity, { text, app: 'contact', locale: props.locale, contact: email.value.trim() })
     state.value = 'sent'
-  } catch (e: any) {
-    console.error('[contact]', e?.code || '', e?.message || e)
-    unsigned.value = e?.code === 'unsigned' || e?.code === 'unsigned_request' || e?.code === 'bad_signature'
+  } catch (e) {
+    const { code, message } = asError(e)
+    console.error('[contact]', code, message)
+    unsigned.value = code === 'unsigned' || code === 'unsigned_request' || code === 'bad_signature'
     state.value = 'error'
   }
 }

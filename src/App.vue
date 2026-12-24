@@ -1,97 +1,81 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, provide, onMounted } from 'vue'
-import { detectLocale, localePath, LANG_KEY, type Locale } from './i18n'
+import { ref, computed, watch, provide, nextTick } from 'vue'
+import type { Locale } from './i18n'
 import type { AppEntry } from './data/apps'
+import type { Sheet } from './boot'
 import SiteNav from './components/SiteNav.vue'
 import AppsCatalog from './components/AppsCatalog.vue'
 import IntroVideo from './components/IntroVideo.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import InfoModal from './components/InfoModal.vue'
 import ContactModal from './components/ContactModal.vue'
+import TownMore from './components/TownMore.vue'
 import WhatsappFab from './components/WhatsappFab.vue'
 import { useBackLayer } from '@dotrino/nav/vue'
-import { Identity } from '@dotrino/identity'
-import { createVaultReputation } from '@dotrino/reputation'
+import { getMyIdentity } from './account'
 
-/* App.vue es la cáscara: idioma, capas de "volver" y el perfil del ecosistema.
-   El home es UNA sola vista (el catálogo): lo que antes eran las subvistas
-   /que-es y /enterprise ahora vive en el wiki (CONVENCIONES §9.2), y el catálogo
-   enlaza a esas páginas. El contenido vive en componentes (SiteNav, AppsCatalog,
-   SiteFooter, InfoModal) y los datos/i18n en módulos (./i18n, ./data/*, ./recents). */
+/* App.vue es la lista del inicio y las ventanas (ficha de una app, contacto, «Más»), que sirven igual
+   sobre la lista y sobre el pueblo en 3D (src/town). Qué se ve lo dice `window.__boot` (index.html). */
+const boot = window.__boot
 
-/* ---------------- Idioma (ES / EN) ---------------- */
-const locale = ref<Locale>(detectLocale())
-watch(
-  locale,
-  (l) => {
-    localStorage.setItem(LANG_KEY, l)
-    document.documentElement.lang = l
-    // La dirección sigue al idioma (`/` ↔ `/en/`), sin recargar ni perder el #fragment.
-    const path = localePath(l)
-    if (window.location.pathname !== path) {
-      window.history.replaceState(window.history.state, '', path + window.location.search + window.location.hash)
-    }
-  },
-  { immediate: true },
-)
+const view = ref(boot.view)
+window.addEventListener('dotrino-home:view', () => { view.value = boot.view })
+
+/* ---------------- Idioma (ES / EN) ----------------
+   Lo gobierna el arranque, que también lo guarda y mueve la dirección (`/` y `/en/`). */
+const lang = ref<Locale>(boot.lang)
+window.addEventListener('dotrino-home:lang', () => { lang.value = boot.lang })
+const locale = computed<Locale>({ get: () => lang.value, set: (l) => boot.setLang(l) })
 
 const menuOpen = ref(false)
 
-/* ---------------- Modal de info de cada app ---------------- */
+/* ---------------- Ventanas ----------------
+   El formulario de contacto también se abre con #contacto (main.ts). */
 const infoApp = ref<AppEntry | null>(null)
-const openInfo = (a: AppEntry) => { infoApp.value = a }
-
-/* ---------------- Formulario de contacto (modal) ----------------
-   Enlazable por #contacto y abierto desde el link del footer. El envío usa el
-   MISMO relay/identidad que el input "Solicita una app" (ver ContactModal). */
-const contactOpen = ref(window.location.hash === '#contacto')
+const contactOpen = ref(false)
+const moreOpen = ref(false)
 const openContact = () => { contactOpen.value = true }
-window.addEventListener('hashchange', () => { if (window.location.hash === '#contacto') contactOpen.value = true })
-
-/* ---------------- Mi perfil ----------------
-   El botón de perfil es del <dotrino-topbar>: le pasamos la identidad + reputación del
-   vault id.dotrino.com y él enseña el menú de perfiles (cambiar, abrir, crear, adoptar,
-   iniciar sesión). El perfil se edita en profile.dotrino.com (§6.1). */
-// shallowRef: el Proxy reactivo de Vue rompe el postMessage de la identidad.
-const identityInst = shallowRef<any>(null)
-const reputationInst = shallowRef<any>(null)
-let _identity: any = null
-const ensureIdentity = async () => {
-  if (_identity) return _identity
-  try { _identity = await Identity.connect() } catch (_) { _identity = null }
-  return _identity
-}
-
-// Conecta identidad + reputación al montar → se las pasa al topbar (que deriva el
-// avatar del perfil activo y lista los perfiles en su menú).
-onMounted(async () => {
-  const id = await ensureIdentity()
-  if (!id) return
-  identityInst.value = id
-  try { reputationInst.value = createVaultReputation(id) } catch (_) { reputationInst.value = null }
+defineExpose({
+  open (what: Sheet, app?: AppEntry) {
+    if (what === 'contact') contactOpen.value = true
+    else if (what === 'more') moreOpen.value = true
+    else infoApp.value = app ?? null
+  },
 })
 
-const getMyIdentity = async () => {
-  const id = await ensureIdentity()
-  return {
-    pubkey: id?.me?.publickey || '',
-    nickname: id?.me?.nickname || '',
-    signData: (data: any) => id?.signData?.(data),
-    profileCard: () => id?.profileCard?.(),
-  }
-}
 provide('getMyIdentity', getMyIdentity)
 
 /* ---------------- Volver unificado (@dotrino/nav) ----------------
-   El botón físico / chevron cierra el modal de info, el menú móvil o el de
-   contacto, y solo después abandona el sitio. */
+   El botón físico / chevron cierra la ventana o el menú móvil, y solo después abandona el sitio. */
+useBackLayer(moreOpen)
 useBackLayer(infoApp, { onClose: () => { infoApp.value = null } })
 useBackLayer(menuOpen)
 useBackLayer(contactOpen, { onClose: () => { contactOpen.value = false } })
 
+/* Con una ventana abierta, lo de atrás no se toca con el teclado; Escape cierra la de encima y el foco
+   vuelve a donde estaba. */
+const sheet = computed(() => (contactOpen.value ? 'contact' : infoApp.value ? 'info' : moreOpen.value ? 'more' : ''))
+let before: HTMLElement | null = null
+watch(sheet, async (now, was) => {
+  const ui = document.getElementById('ui')
+  if (now && !was) before = document.activeElement as HTMLElement | null
+  boot.sheet = !!now
+  if (ui) ui.inert = !!now
+  await nextTick()
+  if (now) document.querySelector<HTMLElement>(`[data-sheet=${now}] button`)?.focus({ preventScroll: true })
+  else before?.focus?.({ preventScroll: true })
+})
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !sheet.value) return
+  e.stopImmediatePropagation()
+  if (contactOpen.value) contactOpen.value = false
+  else if (infoApp.value) infoApp.value = null
+  else moreOpen.value = false
+}, { capture: true })
+
 // dotrino.com es el root del ecosistema: el chevron solo aparece cuando hay
 // algo "atrás" (un modal o el menú abierto).
-const hasBack = computed(() => !!(infoApp.value || menuOpen.value || contactOpen.value))
+const hasBack = computed(() => !!(sheet.value || menuOpen.value))
 
 /* ---------------- Navegación dentro del home ----------------
    Una sola vista: los enlaces del navbar solo hacen scroll a su sección. */
@@ -103,40 +87,42 @@ const scrollToSection = (sectionId: string) => {
     else window.scrollTo({ top: 0, behavior: 'smooth' })
   })
 }
+// Con #aplicaciones en la dirección se llega directo al catálogo.
+watch(view, (v) => { if (v === 'list' && window.location.hash === '#aplicaciones') nextTick(() => scrollToSection('aplicaciones')) }, { immediate: true })
 </script>
 
 <template>
-  <div class="app">
+  <div v-if="view === 'list'" class="app">
     <SiteNav
       v-model:locale="locale"
       v-model:open="menuOpen"
       :has-back="hasBack"
-      :identity="identityInst"
-      :reputation="reputationInst"
       @navigate="scrollToSection"
       @contact="openContact"
     />
 
-    <div class="compact-spacer"></div>
     <IntroVideo :locale="locale" />
-    <AppsCatalog :locale="locale" @info="openInfo" />
+    <AppsCatalog :locale="locale" @info="infoApp = $event" />
 
     <SiteFooter :locale="locale" />
 
     <WhatsappFab :locale="locale" />
-
-    <InfoModal v-if="infoApp" :app="infoApp" :locale="locale" @close="infoApp = null" />
-
-    <ContactModal v-if="contactOpen" :locale="locale" @close="contactOpen = false" />
   </div>
+
+  <!-- Las ventanas van fuera de la lista: también se abren sobre el pueblo. -->
+  <Teleport to="body">
+    <div class="sheets">
+      <TownMore v-if="moreOpen" data-sheet="more" :locale="locale" @close="moreOpen = false" @info="infoApp = $event" @contact="openContact" />
+      <InfoModal v-if="infoApp" data-sheet="info" :app="infoApp" :locale="locale" @close="infoApp = null" />
+      <ContactModal v-if="contactOpen" data-sheet="contact" :locale="locale" @close="contactOpen = false" />
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
 /* ─────────────────────────────────────────────────────────────────────────
-   Dotrino — cáscara. Estética "panel soberano": tinta profunda + acento
-   lima, atmósfera 100% CSS (grilla tipo blueprint + glows), sin fotos ni
-   parallax. Las primitivas compartidas (.section*, code) viven en style.css;
-   cada sección trae su propio CSS scoped en su componente.
+   Dotrino — cáscara de la lista. Las primitivas compartidas (.section*, code)
+   viven en style.css; cada sección trae su propio CSS scoped en su componente.
    ───────────────────────────────────────────────────────────────────────── */
 .app {
   position: relative;
@@ -147,6 +133,7 @@ const scrollToSection = (sectionId: string) => {
   color: var(--text);
   overflow-x: hidden;
 }
+.sheets { font-family: var(--font-body); color: var(--text); color-scheme: light; }
 /* Atmósfera de fondo: grilla blueprint + dos glows suaves (lima + frío).
    Va en `position: absolute` (no `fixed`): una capa fija a pantalla completa
    crea un layer de compositor anclado al viewport que algunas GPUs móviles
@@ -183,6 +170,4 @@ const scrollToSection = (sectionId: string) => {
   opacity: 0.5;
   pointer-events: none;
 }
-
-.compact-spacer { height: 64px; }
 </style>

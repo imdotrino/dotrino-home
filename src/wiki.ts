@@ -14,6 +14,9 @@ const WIKI = 'https://wiki.dotrino.com'
 export const wikiUrl = (slug: string, locale: Locale): string =>
   `${WIKI}${locale === 'en' ? '/en' : ''}/${slug}/`
 
+/** La portada del wiki en ese idioma. */
+export const wikiHome = (locale: Locale): string => `${WIKI}/${locale === 'en' ? 'en/' : ''}`
+
 export const wikiTitles: Record<Locale, Record<string, string>> = {
   es: {
     'empezar/que-es': 'Qué es Dotrino',

@@ -29,6 +29,18 @@ export default [
     },
   },
   {
+    // El pueblo: JavaScript del navegador.
+    files: ['src/town/**/*.js'],
+    languageOptions: {
+      globals: Object.fromEntries('console window document location localStorage performance addEventListener setTimeout clearTimeout setInterval clearInterval requestAnimationFrame matchMedia innerWidth innerHeight devicePixelRatio customElements MessageChannel AbortController Image URL'.split(' ').map((name) => [name, 'readonly'])),
+    },
+  },
+  {
+    // Scripts de compilación: Node.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
+  },
+  {
     files: ['**/*.ts', '**/*.vue'],
     languageOptions: {
       globals: {
@@ -55,6 +67,14 @@ export default [
         AbortController: 'readonly',
         Event: 'readonly',
         CustomEvent: 'readonly',
+        KeyboardEvent: 'readonly',
+        HTMLElement: 'readonly',
+        HTMLCanvasElement: 'readonly',
+        WebGL2RenderingContext: 'readonly',
+        Notification: 'readonly',
+        Window: 'readonly',
+        addEventListener: 'readonly',
+        history: 'readonly',
       },
     },
   },

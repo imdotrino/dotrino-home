@@ -10,6 +10,11 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# Copias de prueba del pueblo (scripts/preview.mjs)
+dist-pueblo
+dist-pueblo-single
+antes
+.tmp
 *.local
 
 # Artefactos generados por el Vue language server (vue-tsc / Volar)

@@ -72,7 +72,9 @@ export type AppEntry = {
      mano solo cuando la deducción no aplique. */
   lines?: Line[]
   desc: { es: string; en: string }
-  wip?: boolean
+  /* En desarrollo. `true`: ya se puede probar. `'design'`: solo existe la idea y su página, así que no
+     se ofrece usarla en ningún sitio (`canUse`). */
+  wip?: boolean | 'design'
   /* Retirada: ya no se mantiene. Va al tab «Retiradas», fuera de las demás listas
      (recientes, selección inicial). El texto dice por qué y qué la reemplaza. */
   deprecated?: { es: string; en: string }
@@ -101,7 +103,10 @@ const PERSONAL_ONLY_CATS = ['juegos', 'deportes', 'android']
 export const linesOf = (a: AppEntry): Line[] =>
   a.lines ?? (PERSONAL_ONLY_CATS.includes(a.cat) ? ['personal'] : ['personal', 'enterprise'])
 
-export const inLine = (a: AppEntry, line: Line): boolean => linesOf(a).includes(line)
+/** ¿Hay algo que usar? Las que están en diseño solo tienen una página que cuenta la idea. */
+export const canUse = (a: AppEntry): boolean => a.wip !== 'design'
+
+export const inLine =(a: AppEntry, line: Line): boolean => linesOf(a).includes(line)
 
 export const apps: AppEntry[] = [
   {
@@ -121,6 +126,7 @@ export const apps: AppEntry[] = [
     logo: namesLogo,
     repo: 'imdotrino/dotrino-names',
     cat: 'apps',
+    wip: true,
     desc: {
       es: 'Un nombre que lleva a tu cuenta, en vez del código de letras y números: pide uno gratis (dos palabras, como <code>blue-cat</code>) o reserva el que quieras por año, también un dominio que ya sea tuyo. Y ponle nombre a cada uno de tus aparatos, como <code>laptop.blue-cat.dotrino.com</code>.',
       en: 'A name that leads to your account instead of the letters-and-numbers code: get a free one (two words, like <code>blue-cat</code>) or reserve the one you want per year, including a domain you already own. And name each of your devices, like <code>laptop.blue-cat.dotrino.com</code>.',
@@ -435,6 +441,7 @@ export const apps: AppEntry[] = [
     logo: cardsLogo,
     repo: 'imdotrino/dotrino-cards',
     cat: 'juegos',
+    wip: true,
     sub: 'config',
     desc: {
       es: 'Juegos de cartas cuyas <strong>reglas escribes tú</strong>: las cartas, los turnos y lo que hace cada carta. Trae <strong>Monstruos</strong>, <strong>Ocho locos</strong> y <strong>Cuarenta</strong> para jugar en un aparato o copiar y cambiar. Tus juegos se guardan en tu almacén.',
@@ -647,9 +654,10 @@ export const apps: AppEntry[] = [
     logo: middlebotLogo,
     repo: 'imdotrino/dotrino-middlebot',
     cat: 'developers',
+    wip: 'design',
     desc: {
-      es: 'Controla que <strong>no salga información sensible de tu empresa</strong> dentro de una pregunta a una inteligencia artificial. El asistente trabaja en tu computadora y no le habla directo a ninguna IA: lo que preguntas pasa antes por una máquina que tú designas, que tacha lo sensible, pregunta cuando hay dudas y deja constancia. Sin cuentas, sin rastreo.',
-      en: 'Keeps <strong>your company\'s sensitive information from leaving</strong> inside a question to an artificial intelligence. The assistant works on your computer and never talks straight to an AI: what you ask goes first through a machine you designate, which blanks out the sensitive parts, asks when in doubt and keeps a record. No accounts, no tracking.',
+      es: 'La idea: que <strong>no salga información sensible de tu empresa</strong> dentro de una pregunta a una inteligencia artificial. El asistente trabajaría en tu computadora y no le hablaría directo a ninguna IA: lo que preguntes pasaría antes por una máquina que tú designes, que tacharía lo sensible, preguntaría cuando haya dudas y dejaría constancia.',
+      en: 'The idea: to keep <strong>your company\'s sensitive information from leaving</strong> inside a question to an artificial intelligence. The assistant would work on your computer and never talk straight to an AI: what you ask would first go through a machine you designate, which would blank out the sensitive parts, ask when in doubt and keep a record.',
     },
   },
   {

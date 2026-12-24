@@ -1,30 +1,25 @@
 <script setup lang="ts">
-import { ref, computed, watchEffect, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { messages, type Locale } from '../i18n'
+import { wikiHome } from '../wiki'
+import { dressBar } from '../account'
 import '@dotrino/topbar' // barra superior estándar del ecosistema (marca + volver + idioma + perfil + support)
 import '@dotrino/install' // botón "Instalar app" (va en el slot end del topbar)
 
-const props = defineProps<{ hasBack: boolean; identity?: any; reputation?: any }>()
+defineProps<{ hasBack: boolean }>()
 const locale = defineModel<Locale>('locale', { required: true })
 const menuOpen = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ navigate: [sectionId: string]; contact: [] }>()
 
 const t = computed(() => messages[locale.value])
-// Wiki del ecosistema (wiki.dotrino.com), en el idioma activo.
-const wikiHome = computed(() => (locale.value === 'en' ? 'https://wiki.dotrino.com/en/' : 'https://wiki.dotrino.com/'))
 
 // Ref al elemento del topbar → le seteamos identity/reputation (propiedades JS): con ellas
 // el botón de perfil enseña el avatar del perfil activo y el menú de perfiles.
-const topbarRef = ref<any>(null)
-watchEffect(() => {
-  const tb = topbarRef.value
-  if (!tb) return
-  tb.identity = props.identity ?? null
-  tb.reputation = props.reputation ?? null
-})
+const topbarRef = ref<HTMLElement | null>(null)
+onMounted(() => { if (topbarRef.value) dressBar(topbarRef.value) })
 
 // El idioma lo gobierna el toggle del <dotrino-topbar>; sincronizamos su evento
-// con nuestro modelo (que persiste en LANG_KEY vía el watcher de App.vue).
+// con nuestro modelo (que lo guarda por el arranque de index.html).
 const onLang = (e: Event) => {
   const l = (e as CustomEvent).detail?.lang
   if (l === 'es' || l === 'en') locale.value = l
@@ -59,7 +54,7 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
       <div class="nav-links desktop-links">
         <a @click="emit('navigate', 'aplicaciones')" class="nav-link">{{ t.nav.apps }}</a>
         <!-- La documentación del ecosistema vive en el wiki, no en el home (§9.2). -->
-        <a :href="wikiHome" rel="noopener" class="nav-link">{{ t.nav.wiki }}</a>
+        <a :href="wikiHome(locale)" rel="noopener" class="nav-link">{{ t.nav.wiki }}</a>
         <a @click="emit('contact')" class="nav-link">{{ t.contact.link }}</a>
       </div>
 
@@ -82,7 +77,7 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll))
     <!-- Menú desplegable en móvil -->
     <div class="mobile-menu" :class="{ open: menuOpen }">
       <a @click="emit('navigate', 'aplicaciones')" class="nav-link">{{ t.nav.apps }}</a>
-      <a :href="wikiHome" rel="noopener" class="nav-link">{{ t.nav.wiki }}</a>
+      <a :href="wikiHome(locale)" rel="noopener" class="nav-link">{{ t.nav.wiki }}</a>
       <a @click="menuOpen = false; emit('contact')" class="nav-link">{{ t.contact.link }}</a>
     </div>
   </div>

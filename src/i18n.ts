@@ -5,25 +5,8 @@
    mudó al wiki (CONVENCIONES §9.2) y aquí quedaron los enlaces. */
 
 export type Locale = 'es' | 'en'
-export const LANG_KEY = 'dotrino.lang'
 
-/* Cada idioma tiene su dirección: `/` es el español y `/en/` el inglés, cada una con su
-   título y su descripción ya escritos en el HTML (scripts/prerender.mjs). Por eso el
-   idioma lo decide la DIRECCIÓN y no el navegador: un buscador lee con el navegador en
-   inglés, y si eso mandara vería texto inglés bajo el título español. Lo único que pasa
-   por encima es lo que el usuario eligió con el botón (y entonces la dirección lo sigue). */
-const EN_PATH = /(^|\/)en\/?$/
-
-/** La dirección del home en ese idioma, partiendo de la actual. */
-export const localePath = (locale: Locale): string => {
-  const home = window.location.pathname.replace(EN_PATH, '$1')
-  return locale === 'en' ? `${home}en/` : home
-}
-
-export const detectLocale = (): Locale => {
-  if (EN_PATH.test(window.location.pathname)) return 'en'
-  return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'es'
-}
+/* Qué idioma toca lo decide el arranque de index.html (`window.__boot.lang`), antes de pintar. */
 
 export const messages = {
   es: {
@@ -54,6 +37,13 @@ export const messages = {
       search: 'Busca una aplicación',
       searchClear: 'Borrar la búsqueda',
       searchEmpty: 'Ninguna aplicación coincide. Si te hace falta, pídela arriba.',
+      wipTag: 'En desarrollo',
+      wipNote: 'En desarrollo: ya la puedes probar, pero puede fallar o cambiar',
+      designNote: 'En desarrollo: todavía es un diseño y no hay nada que usar',
+      designPage: 'Ver su página',
+      outdatedTag: 'En reparación',
+      outdatedNote: 'En reparación: sigue abierta mientras la arreglamos, y algo puede fallar',
+      retiredTag: 'Retirada',
       requestTitle: 'Solicita o recomienda una aplicación',
       requestPlaceholder: 'Quiero una app que lea QRs',
       requestSend: 'Enviar',
@@ -61,6 +51,7 @@ export const messages = {
       requestError: 'No se pudo enviar. Inténtalo de nuevo.',
       requestUnsigned: 'No se pudo firmar con tu perfil de Dotrino, así que no se envió. Inténtalo de nuevo.',
     },
+    more: { title: 'Más de Dotrino', retired: 'Apps retiradas' },
     contact: {
       link: 'Contacto',
       title: 'Contáctanos',
@@ -128,6 +119,13 @@ export const messages = {
       search: 'Search for an app',
       searchClear: 'Clear search',
       searchEmpty: 'No app matches. If you need one, request it above.',
+      wipTag: 'In development',
+      wipNote: 'In development: you can try it now, but it may fail or change',
+      designNote: 'In development: it’s still a design and there’s nothing to use yet',
+      designPage: 'See its page',
+      outdatedTag: 'Being repaired',
+      outdatedNote: 'Being repaired: it stays open while we fix it, and something may fail',
+      retiredTag: 'Retired',
       requestTitle: 'Request or recommend an app',
       requestPlaceholder: 'I want an app that reads QR codes',
       requestSend: 'Send',
@@ -135,6 +133,7 @@ export const messages = {
       requestError: "Couldn't send. Please try again.",
       requestUnsigned: "It could not be signed with your Dotrino profile, so it was not sent. Please try again.",
     },
+    more: { title: 'More from Dotrino', retired: 'Retired apps' },
     contact: {
       link: 'Contact',
       title: 'Contact us',

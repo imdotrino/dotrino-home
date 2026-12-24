@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/images/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       // Limpia cualquier cache de versiones anteriores del SW
-      if ('caches' in window) {
-        caches.keys().then(keys => keys.forEach(k => caches.delete(k)))
-      }
+      try {
+        caches.keys().then(keys => keys.forEach(k => caches.delete(k)), () => {})
+      } catch (e) { /* sin caché: un navegador viejo o un marco aislado */ }
     </script>
     <title>Dotrino, Seguridad y Privacidad de tu Información</title>
     <meta name="theme-color" content="#f4f7f9" />
@@ -28,6 +28,161 @@
     <meta name="twitter:title" content="Dotrino, Seguridad y Privacidad de tu Información" />
     <meta name="twitter:description" content="Tus contraseñas, archivos, conversaciones e identidad, cifrados y en tu propia computadora. Más de 30 apps gratuitas donde tú decides qué compartes y con quién." />
     <meta name="twitter:image" content="https://dotrino.com/og.jpg" />
+    <!-- La bienvenida, la lista escrita y el paso entre las dos llevan su estilo aquí: se ven antes que
+         cualquier otro archivo, y también si alguno no llega. -->
+    <style>
+      html { background: #f4f7f9; }
+      html.town-on { background: #0b1233; }
+      body { margin: 0; }
+      .town-on body { min-height: 560px; overflow: hidden; }
+      .list-on #ui, .list-on #scene, .list-on .to-list, .list-on .veil, .town-on #app, .town-on .static, .town-on .switch { display: none; }
+      .veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; box-sizing: border-box; text-align: center; color: #fff; background: radial-gradient(circle at 50% 42%, #1c2f6e, #0b1233 62%); transition: opacity .8s; }
+      .veil.off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .8s, visibility 0s .8s; }
+      .veil .bird { display: block; width: 108px; margin: 0 auto 26px; animation: bird 2.4s ease-in-out infinite; }
+      .veil .bird svg { display: block; width: 100%; height: auto; }
+      .veil p { margin: 0; font: 700 clamp(1.8rem, 5vw, 3rem)/1.15 Comfortaa, system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+      .veil .load { display: block; position: relative; width: 210px; height: 6px; margin: 30px auto 0; border-radius: 3px; overflow: hidden; background: rgba(190, 206, 255, .2); }
+      .veil .load i { position: absolute; inset: 0 60% 0 0; border-radius: 3px; background: #ffc35e; animation: load 1.5s ease-in-out infinite; }
+      .veil button { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 46px; padding: 0 22px; border: 1px solid rgba(190, 206, 255, .35); border-radius: 23px; background: rgba(255, 255, 255, .08); color: #fff; font: 700 1rem Quicksand, system-ui, sans-serif; cursor: pointer; }
+      @keyframes bird { 50% { transform: translateY(-9px); } }
+      @keyframes load { from { transform: translateX(-105%); } to { transform: translateX(255%); } }
+      /* Primer paso del teclado: sale a la vista al llegar a él */
+      .to-list { position: fixed; z-index: 60; left: 12px; top: -80px; padding: 13px 20px; border-radius: 14px; background: #fff8ea; color: #1c2140; font: 700 1rem Quicksand, system-ui, sans-serif; text-decoration: none; }
+      .to-list:focus { top: 12px; }
+      .switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; max-width: 760px; box-sizing: border-box; margin: 88px auto 0; padding: 12px 14px 12px 22px; border-radius: 22px; background: #0b1233; color: #fff; font: 600 1rem/1.4 Quicksand, 'Segoe UI', system-ui, sans-serif; }
+      .switch p { flex: 1 1 260px; margin: 0; }
+      .switch button { min-height: 46px; padding: 0 22px; border: 0; border-radius: 14px; background: #ffc35e; color: #2a1a00; font: 700 1.02rem Quicksand, system-ui, sans-serif; cursor: pointer; }
+      .switch button:hover { background: #ffd58c; }
+      @media (max-width: 820px) { .switch { margin: 124px 14px 0; padding: 14px 18px; } .switch p { flex-basis: 100%; } .switch button { flex: 1; } }
+      .static { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; font-family: Quicksand, 'Segoe UI', system-ui, sans-serif; color: #181c1e; line-height: 1.6; }
+      .static h1, .static h2, .static h3 { margin: 1.5rem 0 .5rem; }
+      .static p { margin: .5rem 0; }
+      .static ul { list-style: none; padding: 0; }
+      .static li { margin: .9rem 0; }
+      .static a { color: #00658c; font-weight: 600; }
+      .static i { font-style: normal; font-weight: 700; color: #8a5a00; }
+      html[lang=en] [data-l=es], html:not([lang=en]) [data-l=en] { display: none; }
+      .linknote { position: fixed; z-index: 45; left: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 13px 48px 14px 17px; border-radius: 14px; background: #fff8ea; color: #1c2140; font: 600 .98rem/1.4 Quicksand, system-ui, sans-serif; box-shadow: 0 10px 40px rgba(3, 5, 22, .6); }
+      .linknote[hidden] { display: none; }
+      .linknote b { display: block; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; color: #00658c; }
+      .linknote button { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font: 700 1.3rem/1 system-ui, sans-serif; cursor: pointer; }
+      @media (prefers-reduced-motion: reduce) { .veil .bird { animation: none; } }
+    </style>
+    <noscript><style>.switch, .veil, .to-list, #scene { display: none !important; }</style></noscript>
+    <script>
+      /* Arranque del inicio. Decide si se ve el pueblo o la lista antes de pintar, y no depende de nada
+         más: si el pueblo no abre, enseña la lista y dice por qué. */
+      (function () {
+        var LIMIT = 12000, LANG = 'dotrino.lang', VIEW = 'dotrino-home:view', root = document.documentElement
+        var $ = function (id) { return document.getElementById(id) }
+        var get = function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }  // sin guardado: dura lo que la visita
+        var put = function (k, v) { try { localStorage.setItem(k, v) } catch (e) { /* sin guardado */ } }
+        var tell = function (name) { dispatchEvent(new CustomEvent('dotrino-home:' + name)) }
+        var T = {
+          es: {
+            '': '¿Quieres recorrer Dotrino como un pueblo en 3D? Cada app es un local.',
+            slow: 'El pueblo está tardando en abrir. Mientras tanto, aquí tienes todas las apps y las guías.', no3d: 'Este navegador no pudo abrir el pueblo en 3D. Aquí tienes todas las apps y las guías.',
+            lost: 'La tarjeta gráfica dejó de responder y el pueblo se detuvo. Aquí tienes todas las apps y las guías.', error: 'Algo falló al abrir el pueblo. Aquí tienes todas las apps y las guías.',
+            crawl: 'El pueblo va muy lento en este aparato. Aquí tienes todas las apps y las guías.', weak: 'Este aparato va más ligero con la lista. Si quieres, prueba el pueblo en 3D.', calm: 'Tu aparato pide menos movimiento, así que empiezas en la lista. El pueblo en 3D sigue abierto.',
+            late: 'El pueblo ya está listo.', retry: 'Reintentar', enter: 'Entrar al pueblo', list: 'Ver como lista', link: 'Si la pestaña no se abrió, copia esta dirección:', close: 'Cerrar',
+          },
+          en: {
+            '': 'Would you like to walk around Dotrino as a 3D town? Every app is a shop.',
+            slow: 'The town is taking a while to open. In the meantime, here are all the apps and guides.', no3d: 'This browser couldn’t open the town in 3D. Here are all the apps and guides.',
+            lost: 'The graphics card stopped responding and the town came to a halt. Here are all the apps and guides.', error: 'Something went wrong while opening the town. Here are all the apps and guides.',
+            crawl: 'The town is very slow on this device. Here are all the apps and guides.', weak: 'The list runs lighter on this device. If you like, try the town in 3D.', calm: 'Your device asks for less motion, so you start with the list. The 3D town is still open.',
+            late: 'The town is ready.', retry: 'Try again', enter: 'Go into the town', list: 'View as a list', link: 'If the tab didn’t open, copy this address:', close: 'Close',
+          },
+        }
+        /* Cada idioma tiene su dirección, `/` y `/en/`, y manda ella: un buscador lee con el navegador en
+           inglés, y vería texto inglés bajo el título español. Solo pasa por encima lo que la persona eligió. */
+        var EN = /(^|\/)en\/?$/, page = /\/$/.test(location.pathname) || EN.test(location.pathname), kept = get(LANG)
+        var lang = EN.test(location.pathname) ? 'en' : kept === 'es' || kept === 'en' ? kept : !page && /^en/i.test(navigator.language || '') ? 'en' : 'es'
+        var pref = get(VIEW), nav = navigator, why = '', late = false, touched = false, missing = false, waited = 0, last = performance.now()
+        var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, weak = nav.deviceMemory <= 2 || nav.hardwareConcurrency <= 2 || !!(nav.connection && nav.connection.saveData)
+        var view = location.hash === '#aplicaciones' || pref === 'list' ? 'list' : 'town'
+        if (view === 'town' && pref !== 'town' && (calm || weak)) { view = 'list'; why = calm ? 'calm' : 'weak' }
+        var again = function () { return /^(slow|no3d|lost|error)$/.test(why) }
+
+        function dress () { root.classList.toggle('town-on', view === 'town'); root.classList.toggle('list-on', view === 'list'); var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = view === 'town' ? '#0b1233' : '#f4f7f9' }
+        function write () {
+          var t = T[lang]; root.lang = lang; if (!$('why')) return
+          $('why').textContent = late ? t.late : t[why]; $('enter').textContent = !late && again() ? t.retry : t.enter
+          $('tolist').textContent = $('skip').textContent = t.list; $('linknote').firstChild.textContent = t.link; $('linknote').lastChild.setAttribute('aria-label', t.close)
+        }
+        function show (v) { view = v; dress(); write(); $('veil').classList.toggle('off', boot.state !== 'loading'); tell('view') }
+        var boot = window.__boot = {
+          /** Cómo va el pueblo: 'idle' sin pedir, 'loading', 'ready' o 'failed'. Lo que se ve lo dice `view`. */
+          state: 'idle', started: false, start: null, sheet: false,
+          get lang () { return lang }, get view () { return view }, get pref () { return pref }, get why () { return why },
+          setLang: function (l) { if (l !== 'es' && l !== 'en') return; lang = l; put(LANG, l); boot.address(); write(); tell('lang') },
+          /** La dirección sigue al idioma, sin recargar ni perder el #fragment. */
+          address: function () {
+            if (!page) return
+            var home = location.pathname.replace(EN, '$1'), to = lang === 'en' ? home + 'en/' : home
+            if (to !== location.pathname) try { history.replaceState(history.state, '', to + location.search + location.hash) } catch (e) { /* un marco sin dirección propia */ }
+          },
+          /** Lo que la persona eligió: se recuerda. */
+          choose: function (v) { pref = v; put(VIEW, v); if (v === 'town') enter(); else { why = ''; late = false; show('list'); scrollTo(0, 0); $('enter').focus({ preventScroll: true }) } },
+          /** A la lista sin guardarlo como elección, diciendo el motivo si lo hay. */
+          toList: function (reason) { why = reason || ''; late = false; if (view !== 'list') show('list'); else write() },
+          /** El pueblo ya se ve. Si la persona ya está usando la lista, no se la quita: le ofrece entrar. */
+          ready: function () {
+            var was = boot.state; boot.state = 'ready'
+            if (was === 'failed' && view === 'list') { if (!why) return; if (touched) { late = true; return write() } why = ''; return show('town') }
+            show(view)
+          },
+          fail: function (reason) {
+            if (boot.state === 'failed' && reason === 'slow') return
+            boot.state = 'failed'; if (view === 'town') { touched = false; boot.toList(reason) }
+          },
+          /** Un archivo del pueblo no llegó: para volver a pedirlo hay que recargar. */
+          lostFile: function () { missing = true; boot.fail('error') },
+          wire: wire,
+        }
+        function enter () {
+          why = ''; late = false
+          if (location.hash === '#aplicaciones') try { history.replaceState(history.state, '', location.pathname + location.search) } catch (e) { /* un marco sin dirección propia */ }
+          if (boot.state === 'ready' || boot.state === 'loading') return show('town')
+          if (missing) return location.reload()
+          boot.state = 'loading'; waited = 0; last = performance.now(); show('town')
+          if (boot.start) boot.start()
+        }
+        if (view === 'town') boot.state = 'loading'
+        root.lang = lang; dress()
+
+        /** Con la página ya leída: botones, reloj de espera y enlaces. */
+        function wire () {
+          write(); $('veil').classList.toggle('off', view === 'list')
+          $('enter').addEventListener('click', function () { if (!late && again()) enter(); else boot.choose('town') })
+          ;['tolist', 'skip'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.preventDefault(); boot.choose('list') }) })
+          ;['pointerdown', 'wheel', 'keydown'].forEach(function (n) { addEventListener(n, function () { if (view === 'list') touched = true }, { passive: true, capture: true }) })
+          addEventListener('hashchange', function () { if (location.hash === '#aplicaciones' && view === 'town') boot.toList() })
+          // Solo cuenta el tiempo en que alguien está mirando la carga.
+          setInterval(function () {
+            var now = performance.now(), dt = now - last; last = now
+            if (boot.state !== 'loading' || view !== 'town' || document.hidden || !innerWidth || !innerHeight) return
+            waited += dt; if (waited >= LIMIT) boot.fail('slow')
+          }, 250)
+          // Lo que falle antes de que el pueblo empiece a armarse (un archivo que no llega, un navegador viejo).
+          // La analítica y las extensiones del navegador no cuentan: el pueblo no depende de ellas.
+          addEventListener('error', function (e) { if (!boot.started && boot.state === 'loading' && (e.target === window || e.target.tagName === 'SCRIPT') && !/goatcounter|goat\.|-extension:/.test(e.filename || e.target.src)) boot.lostFile() }, true)
+          addEventListener('unhandledrejection', function () { if (!boot.started && boot.state === 'loading') boot.lostFile() })
+          /* Enlaces: dentro del marco de otra página abren siempre aparte, y si la pestaña no salió se dice. */
+          var framed = window.top !== window, hide = 0
+          function note (url) { $('linknote').children[1].textContent = url; $('linknote').hidden = !url; clearTimeout(hide); if (url) hide = setTimeout(note, 12000, '') }
+          $('linknote').lastChild.addEventListener('click', function () { note('') })
+          addEventListener('click', function (e) {
+            var a = e.composedPath().find(function (n) { return n.tagName === 'A' && /^https?:/.test(n.href) }); if (!a || a.id === 'skip') return
+            if (framed && a.target !== '_blank') { a.target = '_blank'; a.rel = 'noopener' }
+            if (a.target !== '_blank') return
+            var left = false, url = a.href, gone = function () { left = true }
+            addEventListener('blur', gone, { once: true }); document.addEventListener('visibilitychange', gone, { once: true })
+            setTimeout(function () { removeEventListener('blur', gone); document.removeEventListener('visibilitychange', gone); if (!left && !document.hidden && document.hasFocus()) note(url) }, 1200)
+          }, true)
+        }
+      })()
+    </script>
     <!-- Analítica cookieless autohosteada (GoatCounter); no cuenta en localhost/LAN. -->
     <script>window.goatcounter={path:function(p){return location.hostname+p}}</script>
     <script data-goatcounter="https://goat.dotrino.com/count" async src="https://goat.dotrino.com/count.js"></script>
@@ -46,7 +201,20 @@
     </script>
 </head>
   <body>
+    <a id="skip" class="to-list" href="#aplicaciones">Ver como lista</a>
+    <canvas id="scene" role="img"></canvas>
+    <div id="ui"></div>
+    <section id="switch" class="switch" data-testid="view-switch"><p id="why" role="status"></p><button type="button" id="enter" data-testid="town-enter">Entrar al pueblo</button></section>
+    <!-- La lista escrita (scripts/static-body.mjs): la leen los buscadores y quien no tiene JavaScript, y se
+         queda a la vista si el código no llega. Al montar la lista de verdad se retira. -->
+    <main id="static" class="static" data-testid="static-list"></main>
     <div id="app"></div>
+    <div id="veil" class="veil" role="status" data-testid="town-veil">
+      <div><span class="bird"><svg viewBox="0 0 92.672 93.397" aria-hidden="true"><path fill="#fff" transform="translate(-32.552 -67.935)" d="m 44.45,71.84 -0.98,2.12 c -4.35,9.43 -2.23,19.26 5.52,25.65 0.91,0.75 2.03,1.68 2.49,2.06 l 0.82,0.69 -1.32,-0.21 c -1.95,-0.31 -5.99,-2.03 -8.2,-3.48 -1.06,-0.7 -1.97,-1.27 -2.01,-1.27 -0.16,0 0.53,3.87 0.96,5.31 1.9,6.43 6.94,10.47 14.34,11.47 1.35,0.18 2.57,0.26 2.72,0.17 0.15,-0.09 0.27,-0.04 0.27,0.11 0,0.69 -4.86,2.73 -6.51,2.73 -0.74,0 -0.68,0.1 0.63,1.2 2.8,2.34 6.13,3.26 10.88,3 1.79,-0.1 3.25,-0.06 3.25,0.08 0,0.73 -3.02,4.61 -5.7,7.33 -2.9,2.93 -5.95,5.38 -12.08,9.69 -6.41,4.5 -10.25,9.42 -10.25,13.14 0,1.68 1.13,4.47 1.92,4.73 0.19,0.06 0.52,-0.52 0.73,-1.31 1.17,-4.39 4.13,-8.96 8.66,-13.38 2.88,-2.81 3.93,-3.52 2.42,-1.65 -4.01,4.99 -5.81,8.43 -6.07,11.64 -0.22,2.7 0.5,4.71 2.16,6.08 0.66,0.55 1.3,0.99 1.41,0.99 0.11,0 0.44,-1.74 0.73,-3.87 1.06,-7.86 3.95,-13.93 9.66,-20.3 6.49,-7.23 7.77,-8.79 9.1,-11.02 0.78,-1.31 1.57,-2.44 1.75,-2.51 0.72,-0.29 3.39,0.81 4.71,1.94 2.57,2.2 4.02,5.6 4.02,9.44 -3.01,5.94 -2.75,5.32 -3.68,6.82 -0.13,0.36 -0.85,2.39 -1.2,3.99 -0.34,1.6 -0.33,3.42 0.75,6.02 0.7,1.68 2.01,3.1 3.01,3.96 1.01,0.85 2.67,2.02 4.36,2.39 1.69,0.36 3.9,0.32 6.12,-1.5 1.92,-1.58 2.99,-4.63 2.53,-7.13 -0.65,-3.5 -1.95,-5.12 -4.12,-6.41 -6.42,-3.81 -9.28,1.86 -9.13,1.23 l 2.3,-3.75 c 1.33,-2.72 2.69,-6.03 3.85,-9.8 2.22,-10.29 2.4,-11.2 2.62,-13.36 0.59,-5.8 -2.48,-12.35 -7.37,-15.77 C 77.77,97.15 76.34,96.57 68.3,94.1 62.54,92.33 60.68,91.5 56.82,88.99 51.06,85.26 47.28,80.42 45.21,74.14 Z m -0.31,7.74 c 0.14,0 0.86,1.08 1.62,2.39 1.8,3.12 4.28,5.85 7.52,8.25 4.15,3.08 8.13,4.9 16.67,7.6 8.97,2.85 12.8,6.05 14.35,11.98 0.83,3.2 0.62,5.64 -1.17,13.13 -0.39,1.63 -0.75,3.01 -0.8,3.06 -0.05,0.05 -0.48,-0.71 -0.97,-1.7 -1.08,-2.2 -3.27,-4.27 -5.75,-5.43 -1.66,-0.78 -2.25,-0.87 -5.17,-0.84 -1.81,0.02 -4.87,0.15 -6.8,0.29 -4.29,0.31 -5.42,-0.04 -3.4,-1.08 2.26,-1.15 5.65,-4.9 5.01,-5.53 -0.07,-0.07 -2.28,-0.19 -4.89,-0.27 -6.59,-0.18 -10.02,-1.35 -12.87,-4.39 -1.18,-1.25 -2.83,-3.74 -2.48,-3.74 0.1,0 0.9,0.29 1.79,0.64 2.44,0.96 6.2,1.39 9.03,1.02 1.33,-0.17 2.59,-0.32 2.8,-0.32 0.46,-0.01 1.43,-0.92 1.43,-1.35 0,-0.17 -1.36,-0.99 -3.03,-1.82 -3.77,-1.89 -5.91,-3.46 -8.26,-6.06 -3.42,-3.78 -4.88,-7.61 -4.88,-12.84 0,-1.65 0.11,-3 0.25,-3 z m 54.69,2.73 c -0.7,0.01 -1.39,0.08 -2.09,0.21 -6.27,1.21 -10.25,5.09 -12.38,12.08 l -0.81,2.66 1.27,1.36 1.27,1.36 0.36,-1.38 c 1.86,-7.14 3.76,-10.12 7.67,-12.04 1.83,-0.9 2.48,-1.04 4.67,-1.04 2.16,0 2.87,0.15 4.64,1 2.48,1.18 4.53,3.35 5.35,5.66 0.49,1.37 0.74,1.65 1.73,1.92 0.64,0.18 1.34,0.32 1.57,0.32 0.79,0 0.39,0.5 -0.89,1.09 -0.7,0.32 -1.09,1.25 -1.2,1.56 -0.12,0.31 -0.64,2.09 -0.8,4.45 -0.75,11.09 -6.93,21.53 -10.86,25.66 -3.93,4.13 -3.25,3.43 -5.23,4.94 -1.98,1.52 -6.46,4.79 -6.57,5.07 -0.24,0.61 0.28,0.49 3.74,-0.94 4.52,-1.86 8.42,-4.59 11.83,-8.27 6.01,-6.49 9.03,-14.24 10.09,-25.87 l 0.9,-3.89 2.49,-2.11 c 1.65,-0.91 3.26,-1.76 3.58,-1.87 0.32,-0.12 0.58,-0.32 0.58,-0.44 0,-0.12 -1.7,-0.65 -3.77,-1.17 -2.07,-0.52 -3.89,-1.04 -4.04,-1.15 -0.15,-0.11 -0.68,-1.02 -1.18,-2.01 -2.2,-4.42 -7.05,-7.24 -11.93,-7.16 z m 2.28,8.59 c -0.98,0 -2.36,0.72 -2.79,1.52 -0.86,1.61 0.13,4.12 1.73,4.38 1.14,0.18 2.65,-0.32 3.29,-1.09 1.26,-1.53 0.22,-4.25 -1.83,-4.76 -0.12,-0.03 -0.25,-0.04 -0.39,-0.04 z M 82.72,140.53 c 1.65,-0.06 3.29,0.49 4.69,1.79 2.67,2.48 3.32,6.34 1.46,8.63 -1.86,2.29 -5.53,2.14 -8.19,-0.33 -2.67,-2.48 -3.32,-6.34 -1.46,-8.63 0.81,-1 2.13,-1.41 3.5,-1.46 z"/></svg></span><p data-l="es">Bienvenidos a Dotrino</p><p data-l="en">Welcome to Dotrino</p><span class="load"><i></i></span></div>
+      <button type="button" id="tolist" data-testid="veil-list">Ver como lista</button>
+    </div>
+    <div id="linknote" class="linknote" role="status" data-testid="town-linknote" hidden><span></span> <b></b><button type="button">×</button></div>
+    <script>window.__boot.wire()</script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
